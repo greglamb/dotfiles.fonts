@@ -34,17 +34,17 @@ SYMBOLS_SHA256="0c113cdcf6c31d050b80dac39fba2d804a6985281012e76e9220c0a00da007f3
 SYMBOLS2_VERSION="v2.008"
 SYMBOLS2_SHA256="346c930bbe8eb946701a05c54e9c11a2094dee1d93c387bf1771c0a3e335688f"
 
-# googlefonts/noto-emoji tag v2.051
-COLOR_EMOJI_COMMIT="8998f5dd683424a73e2314a8c1f1e359c19e8742"
-COLOR_EMOJI_SHA256="0ae57fe58645638523ba35f388d93739d292539a9acb84df5700c81b1e1a28d2"
+# googlefonts/noto-emoji tag v2026-09-24-unicode18_0, whose 2D fonts are 2.057
+COLOR_EMOJI_COMMIT="e20cbc2bbec1926686be9f9bee7d1d2cfa1fea0e"
+COLOR_EMOJI_SHA256="b8e25ea68db82f9e4d0aee921f4420be2be39887bd5c893a2ad98710531f9d0c"
 
 # google/fonts main, Noto Emoji 3.002
 MONO_EMOJI_COMMIT="a54f7446f84a1125ef6bf08baa46f3639e8905e0"
 MONO_EMOJI_SHA256="de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551"
 
-# Emoji 16.0, what Noto Color Emoji 2.051 covers
-EMOJI_DATA_VERSION="16.0.0"
-EMOJI_DATA_SHA256="f1365a5173eee18e1f98b240cdc492e84a25f1ce7e0c9d1094eb29c41a22696a"
+# Unicode 18.0, what Noto Color Emoji 2.057 covers
+EMOJI_DATA_VERSION="18.0.0"
+EMOJI_DATA_SHA256="80d00f8e616a0ef27fd6b8de3b758c06383b5d917e2977709578e68baf733bf1"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORK_DIR="$SCRIPT_DIR/.work"
@@ -116,7 +116,7 @@ unzip -q -o -j "$TMP/symbols2.zip" \
     "NotoSansSymbols2/unhinted/ttf/NotoSansSymbols2-Regular.ttf" \
     -d "$DEST"
 
-fetch "https://raw.githubusercontent.com/googlefonts/noto-emoji/${COLOR_EMOJI_COMMIT}/fonts/Noto-COLRv1.ttf" \
+fetch "https://raw.githubusercontent.com/googlefonts/noto-emoji/${COLOR_EMOJI_COMMIT}/2D/fonts/Noto-COLRv1.ttf" \
     "$DEST/Noto-COLRv1.ttf" "$COLOR_EMOJI_SHA256"
 
 fetch "https://raw.githubusercontent.com/google/fonts/${MONO_EMOJI_COMMIT}/ofl/notoemoji/NotoEmoji%5Bwght%5D.ttf" \

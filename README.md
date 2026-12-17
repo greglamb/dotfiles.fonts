@@ -18,6 +18,15 @@ two override lists there for changing single characters.
 
 See [dotfiles.fonts-web](https://github.com/greglamb/dotfiles.fonts-web) for Chrome OS support
 
+## What changes in 2.2.0
+
+- **☕ and 18 other emoji are now in colour in every face.** Meslo draws ☕ ☔
+  ⚓ ♿ ◽ ◾, the zodiac signs and, in Bold, ➿ as thin one-cell line art, which
+  2.1.0 left in place. ⚡ stays monochrome: it is the Nerd Fonts icon
+  `nf-oct-zap`, and prompts colour it themselves.
+- **The 9 emoji new in Unicode 18**, with Noto Color Emoji 2.057. Noto also
+  redrew about 300 of the emoji 2.1.0 had.
+
 ## What changes in 2.1.0
 
 2.1.0 adds the fill stage; the family name and everything 2.0.0 had are
@@ -28,7 +37,7 @@ unchanged. What you will notice:
   symbols in monochrome, and emoji in colour. Characters that used to fall
   back to another installed font now come from this one, in Noto's style: on
   macOS that means Noto's emoji rather than Apple's. Flags, and emoji newer
-  than Unicode 16, still come from your system emoji font.
+  than Unicode 17, still come from your system emoji font.
 - **Skin-tone and hair-style variants show as the default emoji**: 👍🏽 draws
   as 👍 and 👩🏽‍💻 as 👩‍💻. They are left out to keep the size down.
 - **Emoji stay colour where Unicode says they are emoji** (🌈 ⏰ ✅), and

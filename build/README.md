@@ -47,7 +47,9 @@ Notably *not* customised: the Latin glyphs (the source
 `Meslo LG S ... for Powerline.ttf` faces are byte-identical across Nerd Fonts
 releases, and to the ones romkatv used, so ordinary text does not move when
 this is rebuilt), the line metrics, and the advance width. The fill stage only
-ever *adds* glyphs, after upstream's, and never touches one that is there.
+ever *adds* glyphs, after upstream's, and never alters one that is there. It
+does take 18 or 19 codepoints (2 in the italics) over from a Meslo text glyph,
+which stays in the face unmapped: see rule 2 below.
 
 ## Filling the gaps
 
@@ -76,25 +78,32 @@ emoji fonts: those take Noto Emoji, the monochrome sister of Noto Color Emoji.
 
 **Rule 2** carves out what Unicode itself treats as an emoji. Segoe UI Symbol
 also carries Microsoft's monochrome emoji from before Windows had colour ones:
-865 of the gaps it covers are `Emoji_Presentation=Yes` in Unicode's
+883 of the codepoints it covers are `Emoji_Presentation=Yes` in Unicode's
 `emoji-data.txt` -- shown as an emoji by default -- such as 🌈 🆗 👩 ⏰ ✅ ⭐.
 Those take the colour glyph. Two reasons. It is what every system emoji font
 does with them, and before this stage the face did not map them, so they were
 colour already; filling them monochrome would take that away. And for most of
 them Unicode defines no U+FE0E/U+FE0F pair, so no selector could ask for the
 colour form back: monochrome would be monochrome for good. `emoji-data.txt` is
-pinned by `fetch-sources.sh` at Unicode 16.0, the version the Noto Color Emoji
+pinned by `fetch-sources.sh` at Unicode 18.0, the version the Noto Color Emoji
 pin draws.
 
+Rule 2 holds even where there is no gap. Meslo draws a few of these itself, as
+one-cell line art: ☕ ☔ ⚓ ♿ ♈–♓ in the upright faces, ➿ in Bold, ◽ ◾ in all
+four. Left alone, ☕ would be a hairline drawing in Regular and a colour emoji
+in Italic, so the colour glyph takes the codepoint over. `verify.py` checks the
+whole face for this: every `Emoji_Presentation=Yes` codepoint it maps is in
+colour, bar the ones in `monochrome-overrides.txt`.
+
 **Rule 1** is for taste, one codepoint at a time. `monochrome-overrides.txt`
-sends an emoji back to rule 3's monochrome sources (✅ if a prompt should take
-the terminal's text colour, say); `colour-overrides.txt` sends a text-style
-symbol to Noto Color Emoji. Both take the charset format -- hex codepoints or
-ranges, `#` comments -- and ship empty. A codepoint the named source cannot
-draw, or one listed in both, stops the build. One the face already maps (❤ and
-☀ are Meslo's own) is reported and left alone, because the lists decide how a
-gap is filled and never replace a glyph the patcher put there. After editing
-either, `./build/build.sh --fill-only`.
+keeps an emoji monochrome: the glyph Meslo or Nerd Fonts draws if there is one,
+else rule 3's sources (✅ if a prompt should take the terminal's text colour,
+say). It holds one entry, ⚡ U+26A1, because that is the Nerd Fonts icon
+`nf-oct-zap`. `colour-overrides.txt` sends a text-style symbol to Noto Color
+Emoji, Meslo's own (❤ ☀) included; it is empty. Both take the charset format --
+hex codepoints or ranges, `#` comments. A codepoint the named source cannot
+draw, or one listed in both, stops the build. After editing either,
+`./build/build.sh --fill-only`.
 
 **Rule 4** is for the emoji newer than Segoe UI Symbol (🥺 🫠 🫶), which have
 nothing to be monochrome by.
@@ -106,10 +115,11 @@ those, and leaving both halves unmapped is what lets the system emoji font
 compose it. The one exception is U+200D and U+FE0F, which get empty
 zero-width glyphs because the sequences below need them in the face.
 
-Against Nerd Fonts 3.5.1 the Regular face gains 2901 codepoints: 1149 from
+Against Nerd Fonts 3.5.1 the Regular face gains 2910 codepoints: 1149 from
 Noto Sans Symbols 2, 567 from Noto Sans Symbols and 9 from Noto Emoji
-(rule 3), 1174 from Noto Color Emoji (865 by rule 2, 309 by rule 4), and the
-two zero-width glyphs.
+(rule 3), 1183 from Noto Color Emoji (865 by rule 2, 318 by rule 4), and the
+two zero-width glyphs. Another 18 switch from Meslo's glyph to Noto Color
+Emoji's by rule 2.
 2432 Segoe-covered gaps stay gaps because no Noto font has them (Greek, the
 mathematical alphanumerics, general punctuation, ...). The italic faces gain a
 few hundred more, because their Meslo sources map fewer symbols to begin with.
@@ -124,7 +134,7 @@ regenerate it when a Windows release ships a newer one.
 
 Noto Color Emoji draws its ZWJ sequences (families, professions, the rainbow
 and pirate flags, ❤️‍🔥 and so on) through GSUB ligatures, and those come over
-too: 237 of them at Noto 2.051, under the `ccmp` feature, which shapers apply
+too: 237 of them at Noto 2.057, under the `ccmp` feature, which shapers apply
 by default and terminals do not let users switch off. Every sequence with a
 skin tone (U+1F3FB–U+1F3FF) or hair component (U+1F9B0–U+1F9B3) is left out;
 they are three quarters of Noto's sequences and would multiply the glyph
@@ -223,21 +233,21 @@ codepoint we fill is one the system emoji font no longer gets to draw.
 ### Sources
 
 `fetch-sources.sh` pins them by version and sha256 into `.work/sources`: Noto
-Sans Symbols 2.003, Noto Sans Symbols 2 2.008, Noto Color Emoji 2.051 (the
+Sans Symbols 2.003, Noto Sans Symbols 2 2.008, Noto Color Emoji 2.057 (the
 COLRv1 build) and Noto Emoji 3.002. All are SIL Open Font License 1.1, which
 is also why the faces as a whole are distributed under it; `rename.py` writes
 that into name IDs 13 and 14, and `fill.py` appends each Noto font's copyright
 line to name ID 0. [Noto License.txt](../Noto%20License.txt) in the repository
 root is the notice that ships with the faces, next to `MesloLGS NF DF
-License.txt` and `Nerd Fonts License.txt`. Next to them, Unicode 16.0's `emoji-data.txt`, which
+License.txt` and `Nerd Fonts License.txt`. Next to them, Unicode 18.0's `emoji-data.txt`, which
 rule 2 reads and nothing ships; bump it with Noto Color Emoji, so the two agree
 on what is an emoji. To bump one: edit the pin, then
 `./build/build.sh --fill-only`, then `verify.py` and `compare.py` as below.
 
 ### Cost
 
-About +6 MB per face (3.0 MB to 9.2 MB) and +27,500 glyphs (13,600 to
-41,100): the 24,000 COLRv0 layer outlines and the SVG table are most of it,
+About +6 MB per face (3.0 MB to 9.3 MB) and +28,400 glyphs (13,600 to
+42,000): the 25,000 COLRv0 layer outlines and the SVG table are most of it,
 the symbols and the monochrome glyphs the rest. `.work/fill/<style>.json`, the
 manifest the stage writes per face, lists every codepoint, sequence and
 selector added with its source and cell width; `verify.py` and `compare.py`

@@ -559,6 +559,22 @@ def check_fill(font, cmap, glyphs, style, manifest_path):
         else:
             ok("{} U+FE0F variation sequences present ({} to an extra emoji glyph)".format(
                 len(uvs), len([g for g in uvs.values() if g])))
+    # The other way round: nothing Unicode shows as an emoji by default may be
+    # left as a text glyph, wherever in the build it came from. Meslo's own
+    # U+2615 slipped through as "not a gap" until this looked at the whole face.
+    data = os.path.join(os.path.dirname(manifest_path), os.pardir, "sources", fill.EMOJI_DATA)
+    if os.path.isfile(data):
+        painted = set(v0 if need_v0 else v1)
+        kept = {int(h, 16) for h in manifest.get("kept_by_override", [])}
+        kept |= {int(h, 16) for h, e in filled.items() if e.get("override") == "monochrome"}
+        text = sorted(cp for cp in fill.load_emoji_property(data, "Emoji_Presentation")
+                      if cp in cmap and cmap[cp] not in painted and cp not in kept)
+        if text:
+            fail("{} emoji-by-default codepoint(s) are text glyphs with no override: {}".format(
+                len(text), ", ".join("U+{:04X}".format(cp) for cp in text[:8])))
+        else:
+            ok("every emoji-by-default codepoint is in colour ({} kept monochrome by "
+               "override)".format(len(kept)))
     if not broken:
         ok("fill rules respected (overrides first, Segoe-covered gaps monochrome unless "
            "Unicode's emoji by default, colour elsewhere, exclusions honoured)")

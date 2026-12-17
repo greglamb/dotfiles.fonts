@@ -175,7 +175,19 @@ def filled_codepoints(manifests, style):
     if not os.path.isfile(path):
         return None
     with open(path, encoding="utf-8") as handle:
-        return {int(cp, 16) for cp in json.load(handle)["filled"]}
+        return {int(cp, 16) for cp, entry in json.load(handle)["filled"].items()
+                if not entry.get("replaces")}
+
+
+def replaced_codepoints(manifests, style):
+    """codepoint -> the stock glyph fill.py recorded taking it over from: the
+    emoji Unicode shows as emoji by default that Meslo drew as text."""
+    path = os.path.join(manifests, MANIFEST[style])
+    if not os.path.isfile(path):
+        return {}
+    with open(path, encoding="utf-8") as handle:
+        return {int(cp, 16): entry["replaces"]
+                for cp, entry in json.load(handle)["filled"].items() if entry.get("replaces")}
 
 
 # ---------------------------------------------------------------------------
@@ -282,7 +294,20 @@ def compare_to_control(repo, control_dir, source_dir, manifests):
             ok("{}: stock glyph order intact, {} glyphs appended".format(
                 style, len(ship_order) - len(ctl_order)))
 
-        shared = sorted(set(ship[1]) & set(ctl[1]))
+        # The fill may also re-point a codepoint from stock's text glyph to a
+        # colour emoji, and only the ones in its manifest. The text glyph has
+        # to be the one stock maps there; the order check above has already
+        # shown it is still in the face.
+        replaced = replaced_codepoints(manifests, style)
+        wrong = sorted(cp for cp, name in replaced.items() if ctl[1].get(cp) != name)
+        if wrong:
+            fail("{}: the manifest records replacing glyphs stock does not map there: {}".format(
+                style, hexes(wrong)))
+        elif replaced:
+            ok("{}: {} text glyphs replaced by colour emoji, as fill.py recorded".format(
+                style, len(replaced)))
+
+        shared = sorted((set(ship[1]) & set(ctl[1])) - set(replaced))
         differs = set(moved(ship, ctl, shared))
 
         block = sorted(c for c in differs if c in BLOCK_RANGE)

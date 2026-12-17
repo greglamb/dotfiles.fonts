@@ -1,5 +1,5 @@
 cask "dotfiles-fonts" do
-  version "2.1.0"
+  version "2.2.0"
   sha256 "24b40a32d6a1c47b1eedede7fd07e01c6efaca694257a9253a029edc04e44021"
 
   url "https://github.com/greglamb/dotfiles.fonts/archive/refs/tags/v#{version}.tar.gz"
