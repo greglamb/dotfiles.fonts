@@ -1,6 +1,6 @@
 cask "dotfiles-fonts" do
   version "2.2.0"
-  sha256 "24b40a32d6a1c47b1eedede7fd07e01c6efaca694257a9253a029edc04e44021"
+  sha256 "bc7ac1ad322632eb67f8155b014a9da2b4467ee5054c3b3219671e85cd8f91b4"
 
   url "https://github.com/greglamb/dotfiles.fonts/archive/refs/tags/v#{version}.tar.gz"
   name "MesloLGS NF DF"
