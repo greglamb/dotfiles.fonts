@@ -19,10 +19,10 @@ the Noto fonts:
 
 Segoe UI Symbol is the reference for "this is a monochrome symbol, not an
 emoji", except where Unicode says it is an emoji by default
-(`Emoji_Presentation=Yes` in `emoji-data.txt`, pinned at 16.0). Those, and
+(`Emoji_Presentation=Yes` in `emoji-data.txt`, pinned at 18.0). Those, and
 the emoji newer than Segoe UI Symbol, are colour; everything else Segoe covers
 is monochrome, with its colour form one U+FE0F away. The two override files,
-kept by hand and empty so far, settle single codepoints either way.
+kept by hand, settle single codepoints either way; only ⚡ is listed so far.
 `build/README.md` has the rules numbered 0-5 with their reasons, the
 exclusions, how glyphs are fitted, and why the colour is encoded the way it
 is. Read that first; this file only covers what is left to do.
@@ -48,7 +48,7 @@ every HarfBuzz shaper. Checked by shaping with HarfBuzz.
 
 ## Where it stands
 
-Per face, against Nerd Fonts 3.5.1 and Noto Color Emoji 2.051:
+Per face at 2.1.0, against Nerd Fonts 3.5.1 and Noto Color Emoji 2.051:
 
 | | main | this branch |
 | --- | --- | --- |
@@ -121,7 +121,7 @@ Terminal and a Linux terminal.
 
 ### 2. Decide the three knobs, and fill the override lists
 
-Both override files are empty. The plan is to add to
+Only ⚡ is listed, as monochrome. The plan is to add to
 `build/monochrome-overrides.txt` whatever looks wrong in colour while using
 the font (✅ and ❌ in prompts are the likely first ones), and to
 `build/colour-overrides.txt` any text-style symbol that should be colour (the
@@ -131,7 +131,7 @@ Each is one line, then `./build/build.sh --fill-only`.
 All pass through `DF_FILL_ARGS`, e.g.
 `DF_FILL_ARGS="--emoji-format both" ./build/build.sh --fill-only`.
 
-Measured on the Regular face, against the committed 9.17 MB / 41,124 glyphs:
+Measured on the Regular face at 2.1.0, against its 9.17 MB / 41,124 glyphs:
 
 | flag | effect | size | glyphs |
 | --- | --- | --- | --- |
@@ -180,32 +180,19 @@ binaries exactly; everything else in that report is only meaningful once it
 holds. If the full build's faces differ from the committed ones by more than
 `head.modified`, the committed faces are wrong -- commit the full build's.
 
-### 4. Release -- versions bumped, tag and cask hash to go
+### 4. Release -- 2.1.0 is out, 2.2.0 is prepared
 
-`Casks/dotfiles-fonts.rb` and `bucket/dotfiles-fonts.json` say `2.1.0`, and
-the Scoop manifest already carries the 2.1.0 hashes of the fonts and the three
-license files (`update-hashes.sh` was run once before the merge; it updates
-Scoop, then stops at the missing tag). So Scoop switches over cleanly with the
-merge. What is left, in order:
+2.1.0 was released on 2026-09-18. 2.2.0 moves Noto Color Emoji to 2.057
+(Unicode 18) and puts ☕ and the other emoji Meslo draws as text in colour.
+Both manifests say `2.2.0` and the Scoop hashes are set, so Scoop switches over
+with the merge. After the merge, together, because `brew install` fails until
+the last push:
 
 ```sh
-git tag v2.1.0 && git push origin v2.1.0
-./update-hashes.sh          # now also pins the cask to the v2.1.0 tarball
-git commit -am "Pin the 2.1.0 cask to its tag tarball" && git push
+git tag v2.2.0 && git push origin v2.2.0
+./update-hashes.sh          # pins the cask to the v2.2.0 tarball
+git commit -am "Pin the 2.2.0 cask to its tag tarball" && git push
 ```
-
-Until that last push, the cask on `main` names a tag that does not exist yet
-(before the tag push) or carries 2.0.0's sha256 (after it), so
-`brew install` fails; keep those three steps together.
-
-Already done for this release: the README's "What changes in 2.1.0" section,
-the cask caveats rewritten for 2.1.0 (and with a `rm` that no longer matches
-the new faces), and the licensing. The faces are now stated as SIL OFL 1.1 as
-a whole (they contain OFL glyphs, and OFL condition 5 requires it), with the
-parts' own notices in `MesloLGS NF DF License.txt`, `Nerd Fonts License.txt`
-and `Noto License.txt`; the faces carry the same in name IDs 0, 13 and 14;
-and Scoop downloads the three license files with the fonts, so its installs
-carry them too. `update-hashes.sh` hashes them along with the fonts.
 
 ### 5. Regenerate the icon cache downstream
 
@@ -230,11 +217,10 @@ Unicode-emoji rule widened this: the 865 Segoe-covered emoji it moved to
 colour were monochrome, which Alacritty draws, and are now colour, which it
 does not.
 
-**30 colour glyphs have no monochrome fallback.** Noto Emoji 3.002 predates
+**39 colour glyphs have no monochrome fallback.** Noto Emoji 3.002 predates
 them, so on a renderer with no colour support at all they are blank cells.
-Fourteen are single codepoints (U+1F6D8, U+1FA89, U+1FA8A, U+1FA8E, U+1FA8F,
-U+1FABE, U+1FAC6, U+1FAC8, U+1FACD, U+1FADC, U+1FADF, U+1FAE9, U+1FAEA,
-U+1FAEF) and sixteen are directional-person ZWJ sequences. A newer Noto Emoji
+Twenty-three are the single codepoints of Unicode 16, 17 and 18 and sixteen are
+directional-person ZWJ sequences. CoreText draws them all in colour. A newer Noto Emoji
 release fixes this for free; the pin is in `fetch-sources.sh`.
 
 **Flags are deliberately absent.** Regional indicators are left unmapped in
@@ -257,7 +243,7 @@ monochrome for good.
   gzip document) was picked from a size curve, not from measured decode time
   in a terminal. One glyph per document costs 0.6 MB more; 64 costs 0.1 MB
   less. If emoji-heavy output feels slow to render, this is the dial.
-- Noto pins in `fetch-sources.sh` are from 2025. Bumping them is one edit plus
+- Noto Color Emoji is at its September 2026 release. Bumping a pin is one edit plus
   `./build/build.sh --fill-only`, and picks up new Unicode emoji.
 
 ## File map
