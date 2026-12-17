@@ -5,7 +5,10 @@ Runs after font-patcher and rename.py, once per face:
 
     python3 build/fill.py SRC.ttf DST.ttf Regular --sources build/.work/sources
 
-A gap is a codepoint the face does not map. For every gap, first match wins:
+A gap is a codepoint the face does not map -- or one it maps to a text glyph
+although Unicode shows it as an emoji by default, such as Meslo's own U+2615 HOT
+BEVERAGE, which rules 1 and 2 replace (see Filler.replaces). For every gap,
+first match wins:
 
   0. Never filled             -> controls, format characters, variation
                                  selectors, Private Use, regional indicators
@@ -853,7 +856,8 @@ class Filler(object):
         self.svg_glyphs = 0
         self.svg_documents = 0
         self.unfilled = []      # Segoe-covered gaps no source can fill
-        self.overrides_mapped = []  # overridden codepoints the face already maps
+        self.kept = []          # monochrome overrides the face already draws
+        self.replaced = {}      # cp -> the text glyph a colour emoji took over from
         self.copyrights = []    # source copyright lines appended to name ID 0
         self.modifier_ligatures = 0  # skin-tone and hair ligatures to the base
         self.skipped = {}       # reason -> [cp]
@@ -869,10 +873,13 @@ class Filler(object):
         candidates = set(self.segoe) | set(self.sources.cmaps[EMOJI])
         # Before anything is filled: self.cmap is the font's own cmap dict,
         # which run() adds to.
-        self.overrides_mapped = sorted(cp for cp in self.colour_overrides | self.mono_overrides
-                                       if cp in self.cmap)
+        self.kept = sorted(cp for cp in self.mono_overrides if cp in self.cmap)
+        self.replaced = {cp: self.cmap[cp] for cp in candidates if self.replaces(cp)}
         plan = []
         for cp in sorted(candidates):
+            if cp in self.replaced:
+                plan.append((cp, EMOJI))
+                continue
             if cp in self.cmap:
                 continue
             why = skip_reason(cp)
@@ -893,6 +900,14 @@ class Filler(object):
             else:
                 plan.append((cp, EMOJI))
         return plan
+
+    def replaces(self, cp):
+        """The face maps it, but to a text glyph where the rules want colour:
+        Unicode shows it as an emoji by default, or colour-overrides.txt lists
+        it. The text glyph stays in the face, unmapped. monochrome-overrides.txt
+        keeps it mapped instead."""
+        return (cp in self.cmap and cp not in self.mono_overrides
+                and not skip_reason(cp) and self.colour_by_rule1(cp))
 
     def colour_by_rule1(self, cp):
         """A Segoe-covered gap that is colour anyway: one Unicode shows as an
@@ -1245,7 +1260,8 @@ class Filler(object):
                 new_cmap[what] = name
                 entry.update({"source": key, "segoe": what in self.segoe,
                               "emoji_default": self.sources.emoji_default(what),
-                              "override": self.override(what)})
+                              "override": self.override(what),
+                              "replaces": self.replaced.get(what)})
                 self.filled[what] = entry
             elif kind == "sequence":
                 self.sequences[what] = entry
@@ -1328,6 +1344,7 @@ class Filler(object):
             "copyrights": self.copyrights,
             "summary": {
                 "filled": len(self.filled),
+                "replaced": len(self.replaced),
                 "by_source": by_source,
                 "segoe_fallthrough_to_mono_emoji": len([
                     e for e in self.filled.values() if e["source"] == EMOJI_MONO]),
@@ -1357,7 +1374,7 @@ class Filler(object):
             "variation_sequences": {"{:04X}".format(cp): name for cp, name in sorted(self.uvs.items())},
             "glue": {"{:04X}".format(cp): name for cp, name in sorted(self.glue.items())},
             "unfilled_segoe": ["{:04X}".format(cp) for cp in self.unfilled],
-            "overrides_not_gaps": ["{:04X}".format(cp) for cp in self.overrides_mapped],
+            "kept_by_override": ["{:04X}".format(cp) for cp in self.kept],
             "blank_in_source": ["{:04X}".format(cp) for cp in self.blank],
             "skipped": {why: ["{:04X}".format(cp) for cp in cps]
                         for why, cps in sorted(self.skipped.items())},
@@ -1367,15 +1384,15 @@ class Filler(object):
         m = self.manifest()["summary"]
         parts = ["{} {}".format(m["by_source"].get(k, 0), k)
                  for k in (SYMBOLS2, SYMBOLS, EMOJI_MONO, EMOJI)]
-        not_gaps = len(self.overrides_mapped)
-        return ("{}: +{} codepoints ({}; {} Segoe-covered emoji in colour by default, "
-                "overrides {} colour / {} monochrome{}), {} ZWJ sequences, "
+        return ("{}: +{} codepoints and {} text glyphs replaced ({}; {} Segoe-covered "
+                "emoji in colour by default, overrides {} colour / {} monochrome, "
+                "{} kept), {} ZWJ sequences, "
                 "{} presentation selectors; {} Segoe-covered gaps left unfilled; "
                 "{} skipped".format(
-                    self.style, m["filled"], ", ".join(parts),
+                    self.style, m["filled"] - m["replaced"], m["replaced"], ", ".join(parts),
                     m["segoe_emoji_default_in_colour"], m["colour_by_override"],
                     m["monochrome_by_override"],
-                    ", {} already mapped".format(not_gaps) if not_gaps else "",
+                    len(self.kept),
                     m["sequences"], m["variation_sequences"], m["unfilled_segoe"],
                     sum(m["skipped"].values())))
 
