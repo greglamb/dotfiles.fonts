@@ -184,6 +184,7 @@ holds. If the full build's faces differ from the committed ones by more than
 
 2.1.0 was released on 2026-09-18. 2.2.0 moves Noto Color Emoji to 2.057
 (Unicode 18) and puts ☕ and the other emoji Meslo draws as text in colour.
+Looked at in Ghostty 1.4.0 on macOS on 2026-12-17, in regular, bold and italic.
 Both manifests say `2.2.0` and the Scoop hashes are set, so Scoop switches over
 with the merge. After the merge, together, because `brew install` fails until
 the last push:
